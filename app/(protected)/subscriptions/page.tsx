@@ -33,7 +33,7 @@ export default function SubscriptionsPage() {
                                     ))}
                                 </Box>
                                 <Button variant="outlined" fullWidth>
-                                    {plan.title === 'Free' ? 'Current Plan' : 'Upgrade'}
+                                    {plan.title === 'Free' ? 'Current Plan' : 'Purchase This Plan'}
                                 </Button>
                             </CardContent>
                         </Card>
