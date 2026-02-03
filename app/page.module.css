@@ -43,7 +43,8 @@
   font-weight: 600;
   line-height: 48px;
   letter-spacing: -2.4px;
-  text-wrap: balance;
+  overflow-wrap: break-word;  /*Use this for better compatibility*/
+  white-space: normal;  /*ensures that the text fits correctly*/
   color: var(--text-primary);
 }
 
@@ -51,7 +52,8 @@
   max-width: 440px;
   font-size: 18px;
   line-height: 32px;
-  text-wrap: balance;
+  overflow-wrap: break-word;  /*Use this for better compatibility*/
+  white-space: normal;   /*ensures that the text fits correctly*/
   color: var(--text-secondary);
 }
 
@@ -139,3 +141,15 @@ a.secondary {
     --button-secondary-border: #1a1a1a;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+   * { transition: none !important; } }
+
+:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+
+
+

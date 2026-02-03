@@ -3,6 +3,7 @@ import { AppBar, Toolbar, Typography, IconButton, Avatar, Box } from '@mui/mater
 import MenuIcon from '@mui/icons-material/Menu';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { logout } from '@/services/auth';
+import ThemeToggle from './ThemeToggle';
 
 interface NavbarProps {
     onMenuClick: () => void;
@@ -25,6 +26,7 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
                     Innomia Pulse
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <ThemeToggle />
                     <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>A</Avatar>
                     <IconButton color="inherit" onClick={logout} title="Logout">
                         <LogoutIcon />
