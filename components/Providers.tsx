@@ -1,61 +1,76 @@
 'use client';
+
+import React, { ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import Snackbar from '@mui/material/Snackbar';
+import Alert, { AlertColor } from '@mui/material/Alert';
 import { getTheme } from '@/theme/theme';
 
+// --- TIPOS ---
 export type Preference = 'light' | 'dark' | 'system';
 export type EffectiveMode = 'light' | 'dark';
 
+export interface NotificationItem {
+  id: string;
+  message: string;
+  severity: AlertColor;
+  date: Date;
+  read: boolean;
+}
+
+type NotifyOptions = { message: string; severity?: AlertColor; duration?: number };
+
 interface ColorModeContextValue {
   setPreference: (p: Preference) => void;
-  toggleColorMode: () => void; // toggles to the opposite explicit theme (not 'system')
+  toggleColorMode: () => void;
   preference: Preference;
-  effectiveMode: EffectiveMode; // the actually applied theme
+  effectiveMode: EffectiveMode;
 }
 
-const ColorModeContext = createContext<ColorModeContextValue>({
-  setPreference: () => {},
-  toggleColorMode: () => {},
-  preference: 'light',
-  effectiveMode: 'light',
-});
+interface NotificationContextValue {
+  showNotification: (opts: NotifyOptions) => void;
+  notifications: NotificationItem[];
+  markAsRead: () => void;
+  clearNotifications: () => void;
+}
+
+// --- CONTEXTOS ---
+const ColorModeContext = createContext<ColorModeContextValue | undefined>(undefined);
+const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
+
+// --- HOOKS ---
 export function useColorMode() {
-  return useContext(ColorModeContext);
+  const context = useContext(ColorModeContext);
+  if (!context) throw new Error("useColorMode debe usarse dentro de Providers");
+  return context;
 }
 
-interface ProvidersProps {
-  children: ReactNode;
+export function useNotification() {
+  const context = useContext(NotificationContext);
+  if (!context) throw new Error("useNotification debe usarse dentro de Providers");
+  return context;
 }
 
-export default function Providers({ children }: ProvidersProps) {
+// --- COMPONENTE PRINCIPAL ---
+export default function Providers({ children }: { children: ReactNode }) {
+  // --- Lógica de Tema ---
   const [preference, setPreference] = useState<Preference>('system');
   const [systemPrefDark, setSystemPrefDark] = useState<boolean>(false);
 
-  // Initialize preference and system pref
   useEffect(() => {
     const stored = typeof window !== 'undefined' ? (localStorage.getItem('theme') as Preference | null) : null;
-    if (stored) {
-      setPreference(stored);
-    } else {
-      // default to system if no stored preference
-      setPreference('system');
-    }
+    if (stored) setPreference(stored);
 
     if (typeof window !== 'undefined' && window.matchMedia) {
       const m = window.matchMedia('(prefers-color-scheme: dark)');
-      const handle = (e: MediaQueryListEvent | MediaQueryList) => setSystemPrefDark('matches' in e ? e.matches : (e as MediaQueryList).matches);
       setSystemPrefDark(m.matches);
-      if (m.addEventListener) m.addEventListener('change', handle);
-      else m.addListener(handle);
-      return () => {
-        if (m.removeEventListener) m.removeEventListener('change', handle as any);
-        else m.removeListener(handle as any);
-      };
+      const handle = (e: MediaQueryListEvent) => setSystemPrefDark(e.matches);
+      m.addEventListener('change', handle);
+      return () => m.removeEventListener('change', handle);
     }
   }, []);
 
-  // Persist preference
   useEffect(() => {
     if (typeof window !== 'undefined') localStorage.setItem('theme', preference);
   }, [preference]);
@@ -65,26 +80,59 @@ export default function Providers({ children }: ProvidersProps) {
     return preference;
   }, [preference, systemPrefDark]);
 
-  const setPref = (p: Preference) => setPreference(p);
-
-  const colorMode = useMemo(
-    () => ({
-      setPreference: setPref,
-      toggleColorMode: () => setPreference((prev) => (effectiveMode === 'light' ? 'dark' : 'light')),
-      preference,
-      effectiveMode,
-    }),
-    [preference, effectiveMode]
-  );
+  const colorModeValue = useMemo(() => ({
+    preference,
+    effectiveMode,
+    setPreference: (p: Preference) => setPreference(p),
+    toggleColorMode: () => setPreference(prev => (effectiveMode === 'light' ? 'dark' : 'light')),
+  }), [preference, effectiveMode]);
 
   const theme = useMemo(() => getTheme(effectiveMode), [effectiveMode]);
 
+  // --- Lógica de Notificaciones ---
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [snackOpen, setSnackOpen] = useState(false);
+  const [snackData, setSnackData] = useState({ message: '', severity: 'info' as AlertColor });
+
+  const showNotification = ({ message, severity = 'info' }: NotifyOptions) => {
+    const newNotif: NotificationItem = {
+      id: Math.random().toString(36).substr(2, 9),
+      message,
+      severity,
+      date: new Date(),
+      read: false,
+    };
+    setNotifications(prev => [newNotif, ...prev]);
+    setSnackData({ message, severity });
+    setSnackOpen(true);
+  };
+
+  const notificationValue = useMemo(() => ({
+    notifications,
+    showNotification,
+    markAsRead: () => setNotifications(prev => prev.map(n => ({ ...n, read: true }))),
+    clearNotifications: () => setNotifications([]),
+  }), [notifications]);
+
   return (
-    <ColorModeContext.Provider value={colorMode}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
+    <ColorModeContext.Provider value={colorModeValue}>
+      <NotificationContext.Provider value={notificationValue}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {children}
+          
+          <Snackbar 
+            open={snackOpen} 
+            autoHideDuration={4000} 
+            onClose={() => setSnackOpen(false)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          >
+            <Alert severity={snackData.severity} variant="filled" sx={{ width: '100%' }}>
+              {snackData.message}
+            </Alert>
+          </Snackbar>
+        </ThemeProvider>
+      </NotificationContext.Provider>
     </ColorModeContext.Provider>
   );
 }
