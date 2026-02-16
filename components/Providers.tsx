@@ -6,6 +6,8 @@ import CssBaseline from '@mui/material/CssBaseline';
 import Snackbar from '@mui/material/Snackbar';
 import Alert, { AlertColor } from '@mui/material/Alert';
 import { getTheme } from '@/theme/theme';
+import { LocalizationProvider } from '@mui/x-date-pickers';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 
 // --- TIPOS ---
 export type Preference = 'light' | 'dark' | 'system';
@@ -118,19 +120,21 @@ export default function Providers({ children }: { children: ReactNode }) {
     <ColorModeContext.Provider value={colorModeValue}>
       <NotificationContext.Provider value={notificationValue}>
         <ThemeProvider theme={theme}>
-          <CssBaseline />
-          {children}
-          
-          <Snackbar 
-            open={snackOpen} 
-            autoHideDuration={4000} 
-            onClose={() => setSnackOpen(false)}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          >
-            <Alert severity={snackData.severity} variant="filled" sx={{ width: '100%' }}>
-              {snackData.message}
-            </Alert>
-          </Snackbar>
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <CssBaseline />
+            {children}
+
+            <Snackbar
+              open={snackOpen}
+              autoHideDuration={4000}
+              onClose={() => setSnackOpen(false)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+              <Alert severity={snackData.severity} variant="filled" sx={{ width: '100%' }}>
+                {snackData.message}
+              </Alert>
+            </Snackbar>
+          </LocalizationProvider>
         </ThemeProvider>
       </NotificationContext.Provider>
     </ColorModeContext.Provider>
