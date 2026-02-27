@@ -4,14 +4,19 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import CardMembershipIcon from '@mui/icons-material/CardMembership';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import { useRouter, usePathname } from 'next/navigation';
+import { useNotification } from './Providers';
 
 const drawerWidth = 240;
 
 const menuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-    { text: 'Clients', icon: <PeopleIcon />, path: '/clients' },
-    { text: 'Sales', icon: <ShoppingCartIcon />, path: '/sales' },
+    { text: 'Budget', icon: <AttachMoneyIcon />, path: '/budget' },
+    { text: 'Accounts/Expenses', icon: <ReceiptLongIcon />, path: '/accounts-expenses' },
+    { text: 'Employees', icon: <PeopleIcon />, path: '/employees' },
+    { text: 'Import/Export ', icon: <ShoppingCartIcon />, path: '/sales' },
     { text: 'Subscriptions', icon: <CardMembershipIcon />, path: '/subscriptions' },
 ];
 
@@ -25,6 +30,7 @@ interface SidebarProps {
 export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
     const router = useRouter();
     const pathname = usePathname();
+    const { showNotification } = useNotification();
 
     const drawerContent = (
         <div>
@@ -35,7 +41,13 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
                     <ListItem key={item.text} disablePadding>
                         <ListItemButton
                             selected={pathname === item.path}
-                            onClick={() => router.push(item.path)}
+                            onClick={() => {
+                                // navigate and show a notification about the action
+                                router.push(item.path);
+                                try {
+                                    showNotification({ message: `${item.text} seleccionado`, severity: 'info' });
+                                } catch { }
+                            }}
                         >
                             <ListItemIcon>{item.icon}</ListItemIcon>
                             <ListItemText primary={item.text} />

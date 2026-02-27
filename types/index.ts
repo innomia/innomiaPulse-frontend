@@ -21,6 +21,15 @@ export interface Client {
     userId: string;
 }
 
+export interface Employee {
+    id: string;
+    name: string;
+    role: string;
+    email: string;
+    phone: string;
+    status: 'Active' | 'Inactive';
+}
+
 export interface Sale {
     id: string;
     clientId: string;
